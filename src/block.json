@@ -1,0 +1,50 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 2,
+	"name": "ralcj/load-css-js",
+	"version": "1.0.0",
+	"title": "Load Css Js",
+	"category": "widgets",
+	"description": "Short description of the Load Css Js",
+	"keywords": [
+		"Load Css Js"
+	],
+	"textdomain": "load-css-js",
+	"attributes": {
+		"alignment": {
+			"type": "string",
+			"default": "center"
+		},
+		"purposeType": {
+			"type": "string",
+			"default": "default"
+		},
+		"colors":{
+			"type":"object",
+			"default":{
+				"color": "black",
+				"bg": "#B1C5A4"
+			}
+		},
+		"openInNewTab":{
+			"type":"boolean",
+			"default": false
+		}
+		
+	},
+	"supports": {
+		"align": [
+			"wide",
+			"full"
+		],
+		"html": false
+	},
+	"example": {
+		"attributes": {}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./view.css",
+	"render": "file:./render.php",
+	"viewScript": "file:./view.js"
+}
