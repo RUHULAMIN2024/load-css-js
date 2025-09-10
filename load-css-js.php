@@ -27,9 +27,11 @@ if (!class_exists('RALCJPlugin')) {
 		function __construct()
 		{
 			add_action('init', [$this, 'onInit']);
-			add_action('enqueue_block_assets', [$this, 'enqueue_admin_assets']);
+			add_action('enqueue_block_assets', [$this, 'load_swiper_css_js']);
 			add_shortcode('slider', [$this, 'slider_short_code']);
-			add_filter('widget_text', 'do_shortcode');
+			add_filter('manage_slider_posts_columns', [$this, 'manageColumns']);
+			add_action('manage_slider_posts_custom_column', [$this, 'manageCustomColumns'], 10, 2);
+			add_action('admin_enqueue_scripts', [$this, 'RALCJ_admin_enqueue_script']);
 		}
 
 		function onInit()
@@ -53,16 +55,6 @@ if (!class_exists('RALCJPlugin')) {
 					'parent_item_colon'     => __('Parent sliders:', 'load-css-js'),
 					'not_found'             => __('No sliders found.', 'load-css-js'),
 					'not_found_in_trash'    => __('No sliders found in Trash.', 'load-css-js'),
-					'featured_image'        => _x('Slider Cover Image', 'Overrides the “Featured Image” phrase for this post type. Added in 4.3', 'load-css-js'),
-					'set_featured_image'    => _x('Set cover image', 'Overrides the “Set featured image” phrase for this post type. Added in 4.3', 'load-css-js'),
-					'remove_featured_image' => _x('Remove cover image', 'Overrides the “Remove featured image” phrase for this post type. Added in 4.3', 'load-css-js'),
-					'use_featured_image'    => _x('Use as cover image', 'Overrides the “Use as featured image” phrase for this post type. Added in 4.3', 'load-css-js'),
-					'archives'              => _x('Slider archives', 'The post type archive label used in nav menus. Default “Post Archives”. Added in 4.4', 'load-css-js'),
-					'insert_into_item'      => _x('Insert into slider', 'Overrides the “Insert into post”/”Insert into page” phrase (used when inserting media into a post). Added in 4.4', 'load-css-js'),
-					'uploaded_to_this_item' => _x('Uploaded to this slider', 'Overrides the “Uploaded to this post”/”Uploaded to this page” phrase (used when viewing media attached to a post). Added in 4.4', 'load-css-js'),
-					'filter_items_list'     => _x('Filter sliders list', 'Screen reader text for the filter links heading on the post type listing screen. Default “Filter posts list”/”Filter pages list”. Added in 4.4', 'load-css-js'),
-					'items_list_navigation' => _x('Sliders list navigation', 'Screen reader text for the pagination heading on the post type listing screen. Default “Posts list navigation”/”Pages list navigation”. Added in 4.4', 'load-css-js'),
-					'items_list'            => _x('Sliders list', 'Screen reader text for the items list heading on the post type listing screen. Default “Posts list”/”Pages list”. Added in 4.4', 'load-css-js'),
 
 				],
 
@@ -72,16 +64,15 @@ if (!class_exists('RALCJPlugin')) {
 				'show_ui'            => true,
 				'show_in_menu'       => true,
 				'query_var'          => true,
-				'rewrite'            => array('slug' => 'slider'),
+				'rewrite'            => array('slug' => 'sliders'),
 				'capability_type'    => 'post',
 				'has_archive'        => true,
 				'hierarchical'       => false,
-				'menu_position'      => 22,
+				'menu_position'      => 21,
 				'supports'           => array('title', 'editor', 'author', 'thumbnail'),
 				'taxonomies'         => array('category', 'post_tag'),
 				'show_in_rest'       => true,
 				'template'           => [
-					['core/heading', ['placeholder' => 'Add Slider Title']],
 					['ralcj/load-css-js']
 				],
 				'template_lock'      => 'all',
@@ -90,7 +81,7 @@ if (!class_exists('RALCJPlugin')) {
 			]);
 		}
 
-		function enqueue_admin_assets()
+		function load_swiper_css_js()
 		{
 			// Swiper JS
 			wp_enqueue_script(
@@ -112,14 +103,82 @@ if (!class_exists('RALCJPlugin')) {
 		}
 
 
-		function slider_short_code($atts, $content)
+		
+		function slider_short_code($atts)
 		{
-			$output = shortcode_atts(array(
-				'name' => 'Ruhul',
-			), $atts);
-			extract($output);
-			return "name: $name";
+			$post_id = $atts['id'];
+			$post = get_post($post_id);
+
+			if (!$post) {
+				return '';
+			}
+
+			if (post_password_required($post)) {
+				return get_the_password_form($post);
+			}
+
+			switch ($post->post_status) {
+				case 'publish':
+					return $this->displayContent($post);
+
+				case 'private':
+					if (current_user_can('read_private_posts')) {
+						return $this->displayContent($post);
+					}
+					return '';
+
+				case 'draft':
+				case 'pending':
+				case 'future':
+					if (current_user_can('edit_post', $post_id)) {
+						return $this->displayContent($post);
+					}
+					return '';
+
+				default:
+					return '';
+			}
 		}
+
+
+
+
+			function manageColumns($defaults)
+		{
+			unset($defaults['date']);
+			$defaults['shortcode'] = 'ShortCode';
+			$defaults['date'] = 'Date';
+			return $defaults;
+		}
+
+		function manageCustomColumns($column_name, $post_id)
+		{
+			if ($column_name == 'shortcode') {
+				echo '<div class="bPlAdminShortcode" id="bPlAdminShortcode-' . esc_attr($post_id) . '">
+						<input value="[slider id=' . esc_attr($post_id) . ']" onclick="copyBPlAdminShortcode(\'' . esc_attr($post_id) . '\')" readonly>
+						<span class="tooltip">Copy To Clipboard</span>
+					  </div>';
+			}
+		}
+
+
+
+		function displayContent($post)
+		{
+			$blocks = parse_blocks($post->post_content);
+			return render_block($blocks[0]);
+		}
+
+		function RALCJ_admin_enqueue_script()
+		{
+			global $typenow;
+
+			if ('slider' === $typenow) {
+				wp_enqueue_script('shortcode-js', RALCJ_DIR_URL . './build/shortcode.js', [], RALCJ_VERSION, true);
+				wp_enqueue_style('shortcode-css', RALCJ_DIR_URL . './build/shortcode.css', RALCJ_VERSION);
+			}
+		}
+
 	}
 
 	new RALCJPlugin();
