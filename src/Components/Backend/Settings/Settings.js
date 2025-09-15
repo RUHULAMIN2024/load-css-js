@@ -8,13 +8,10 @@ import Style from './Style/Style';
 import { generalStyleTabs } from '../../../utils/options';
 
 const Settings = ({ attributes, setAttributes }) => {
-	const { alignment } = attributes;
 
 	return <>
 		<InspectorControls>
-			<div className='bBlocksInspectorInfo'>
-				Need more block like this? Checkout the bundle ➡ <a href='https://wordpress.org/plugins/b-blocks' target='_blank' rel='noopener noreferrer'>B Blocks</a>
-			</div>
+			
 
 			<TabPanel className='bPlTabPanel wp-block-ralcj-load-css-js' activeClass='activeTab' tabs={generalStyleTabs} onSelect={tabController}>
 				{
@@ -28,15 +25,7 @@ const Settings = ({ attributes, setAttributes }) => {
 		</InspectorControls>
 
 
-		<BlockControls>
-
-			<AlignmentToolbar value={alignment} onChange={val => setAttributes({ alignment: val })} describedBy={__('Block Name Alignment')} alignmentControls={[
-				{ title: __('Block Name in left', 'load-css-js'), align: 'left', icon: 'align-left' },
-				{ title: __('Block Name in center', 'load-css-js'), align: 'center', icon: 'align-center' },
-				{ title: __('Block Name in right', 'load-css-js'), align: 'right', icon: 'align-right' }
-			]} />
-
-		</BlockControls>
+		
 	</>;
 };
 export default Settings;
